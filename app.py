@@ -180,8 +180,120 @@ if submitted:
 
 # ---------------- FOOTER ----------------
 
+
+# ---------------- MODEL PERFORMANCE DASHBOARD ----------------
+
+st.divider()
+
+st.header("📊 Model Performance Dashboard")
+
+st.write(
+    "Evaluate the trained model using a separate test dataset."
+)
+
+@st.cache_data
+def evaluate_model():
+
+    # Remove records without a known target
+    data = df.dropna(subset=["Loan_Approved"]).copy()
+
+    X = data[features]
+    y = data["Loan_Approved"].astype(str).str.strip()
+
+    from sklearn.model_selection import train_test_split
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.20,
+        random_state=42,
+        stratify=y
+    )
+
+    predictions = model.predict(X_test)
+
+    accuracy = accuracy_score(y_test, predictions)
+    precision = precision_score(
+        y_test, predictions, pos_label="Yes", zero_division=0
+    )
+    recall = recall_score(
+        y_test, predictions, pos_label="Yes", zero_division=0
+    )
+    f1 = f1_score(
+        y_test, predictions, pos_label="Yes", zero_division=0
+    )
+
+    matrix = confusion_matrix(
+        y_test, predictions, labels=["No", "Yes"]
+    )
+
+    report = classification_report(
+        y_test,
+        predictions,
+        labels=["No", "Yes"],
+        zero_division=0
+    )
+
+    return accuracy, precision, recall, f1, matrix, report
+
+
+try:
+
+    accuracy, precision, recall, f1, matrix, report = evaluate_model()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Accuracy", f"{accuracy:.2%}")
+    col2.metric("Precision", f"{precision:.2%}")
+    col3.metric("Recall", f"{recall:.2%}")
+    col4.metric("F1 Score", f"{f1:.2%}")
+
+    st.subheader("Confusion Matrix")
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+
+    sns.heatmap(
+        matrix,
+        annot=True,
+        fmt="d",
+        cmap="Blues",
+        xticklabels=["No", "Yes"],
+        yticklabels=["No", "Yes"],
+        ax=ax
+    )
+
+    ax.set_xlabel("Predicted Result")
+    ax.set_ylabel("Actual Result")
+    ax.set_title("Credit Wise Confusion Matrix")
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Classification Report")
+
+    st.code(report)
+
+except Exception as e:
+
+    st.error(f"Unable to calculate model performance: {e}")
+
+
+# ---------------- FOOTER ----------------
+
 st.divider()
 
 st.caption(
     "Credit Wise | Machine Learning Project | Educational Demo"
 )
+
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    classification_report
+)
+import matplotlib.pyplot as plt
+import seaborn as sns
